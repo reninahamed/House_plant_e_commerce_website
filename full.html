@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>GreenShop - Houseplants</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; background:#f4f7f6; color:#222; }
+  header { background:#196f3d; color:white; padding:12px 20px; display:flex; align-items:center; justify-content:space-between; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand img{height:40px}
+  .brand h1{font-size:20px;margin:0}
+  nav a{color:white; margin-left:16px; text-decoration:none; font-weight:600}
+  .container{max-width:1100px;margin:24px auto;padding:0 16px}
+  .hero{ background-image: url('https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1400&q=60'); background-size:cover; border-radius:8px; padding:36px; color:white; display:flex; gap:20px; align-items:center; justify-content:space-between}
+  .hero .left{max-width:65%}
+  .hero h2{margin:0 0 12px 0}
+  .hero p{margin:0 0 12px 0}
+  .btn{background:#2ecc71;border:none;padding:10px 16px;border-radius:6px;color:white;font-weight:700;cursor:pointer}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+  .card{background:white;padding:12px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.06)}
+  .thumb{height:140px; width:100%; object-fit:cover; border-radius:6px;}
+  .product-row{display:flex;gap:12px;align-items:center}
+  .product-info{flex:1}
+  .price{font-weight:700}
+  .categories{display:flex; gap:8px; margin:12px 0 0 0; flex-wrap:wrap}
+  .cat{background:#e9f7ee;padding:6px 10px;border-radius:16px;font-size:13px}
+  .header-cart{display:flex;align-items:center;gap:8px}
+  .cart-icon{position:relative; width:34px; height:34px; border-radius:50%; background:#fff2; display:flex; align-items:center; justify-content:center; color:white; font-weight:700}
+  .cart-count{position:absolute; top:-6px; right:-6px; background:#ff5a5f;color:white;border-radius:50%; width:20px;height:20px;font-size:12px;display:flex;align-items:center;justify-content:center}
+  table{width:100%;border-collapse:collapse;background:white;border-radius:8px;overflow:hidden}
+  th,td{padding:10px;text-align:left;border-bottom:1px solid #eee}
+  .qty-controls{display:flex;gap:6px; align-items:center}
+  .small-btn{padding:6px 8px;border:none;border-radius:6px;cursor:pointer}
+  .increase{background:#2ecc71;color:white}
+  .decrease{background:#f39c12;color:white}
+  .delete{background:#e74c3c;color:white}
+  .footer-actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .muted{color:#666;font-size:14px}
+  @media (max-width:900px){ .grid{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:600px){ .grid{grid-template-columns:repeat(1,1fr)} .hero{flex-direction:column;align-items:flex-start} nav{display:none} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Leaf_icon.svg/1200px-Leaf_icon.svg.png" alt="logo">
+    <div>
+      <h1>GreenShop</h1>
+      <div style="font-size:12px;opacity:0.9">Houseplants & indoor green</div>
+    </div>
+  </div>
+  <div class="header-cart">
+    <nav>
+      <a href="#/">Home</a>
+      <a href="#/products">Products</a>
+      <a href="#/cart">Cart</a>
+    </nav>
+    <div style="position:relative; margin-left:10px;">
+      <div class="cart-icon" onclick="navigate('#/cart')" title="Go to cart">🛒
+        <div class="cart-count" id="cartCount">0</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container" id="app">
+  <!-- content injected here -->
+</div>
+
+<script>
+/* -------------------------
+  Sample products (6 unique)
+  Each product: id, name, price, category, image
+--------------------------*/
+const PRODUCTS = [
+  {id:'p1', name:'Fiddle Leaf Fig', price: 25, category:'Trees', img:'https://images.unsplash.com/photo-1519710164239-da123dc03ef4?auto=format&fit=crop&w=800&q=60'},
+  {id:'p2', name:'Snake Plant', price: 15, category:'Succulents', img:'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=800&q=60'},
+  {id:'p3', name:'Monstera Deliciosa', price: 30, category:'Tropical', img:'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=800&q=60'},
+  {id:'p4', name:'Aloe Vera', price: 12, category:'Succulents', img:'https://images.unsplash.com/photo-1512600875-8d9da8a9ad06?auto=format&fit=crop&w=800&q=60'},
+  {id:'p5', name:'ZZ Plant', price: 18, category:'Tropical', img:'https://images.unsplash.com/photo-1472821624941-9c2a0bb7f954?auto=format&fit=crop&w=800&q=60'},
+  {id:'p6', name:'Rubber Plant', price: 22, category:'Trees', img:'https://images.unsplash.com/photo-1519710164239-da123dc03ef4?auto=format&fit=crop&w=800&q=60'},
+];
+
+/* Cart stored as object: { productId: { ...product, qty } } */
+function loadCart(){ try { return JSON.parse(localStorage.getItem('cart')||'{}'); } catch(e){return{}} }
+function saveCart(cart){ localStorage.setItem('cart', JSON.stringify(cart)); updateCartUI(); }
+function addToCart(id){
+  const cart = loadCart();
+  if(cart[id]) return; // already added
+  const product = PRODUCTS.find(p => p.id===id);
+  cart[id] = {...product, qty:1};
+  saveCart(cart);
+  // disable button
+  document.querySelectorAll(`button[data-add="${id}"]`).forEach(b=>b.disabled=true);
+}
+function increaseQty(id){
+  const cart = loadCart();
+  if(!cart[id]) return;
+  cart[id].qty += 1;
+  saveCart(cart);
+}
+function decreaseQty(id){
+  const cart = loadCart();
+  if(!cart[id]) return;
+  cart[id].qty -= 1;
+  if(cart[id].qty <= 0) delete cart[id];
+  saveCart(cart);
+  // re-enable add button if item removed
+  if(!cart[id]) {
+    const btn = document.querySelector(`button[data-add="${id}"]`);
+    if(btn) btn.disabled=false;
+  }
+}
+function deleteItem(id){
+  const cart = loadCart();
+  if(cart[id]) delete cart[id];
+  saveCart(cart);
+  const btn = document.querySelector(`button[data-add="${id}"]`);
+  if(btn) btn.disabled=false;
+}
+
+/* UI helpers */
+function updateCartUI(){
+  const cart = loadCart();
+  const count = Object.values(cart).reduce((s,p)=>s+p.qty,0);
+  document.getElementById('cartCount').textContent = count;
+}
+
+/* Navigation & Rendering pages */
+function navigate(hash){
+  location.hash = hash;
+  render();
+}
+
+function renderHome(){
+  return `
+    <div class="hero">
+      <div class="left">
+        <h2>Welcome to GreenShop</h2>
+        <p>We deliver healthy, beautiful houseplants to brighten your home. Choose from trees, tropicals and succulents.</p>
+        <div style="margin-top:12px">
+          <button class="btn" onclick="navigate('#/products')">Get Started</button>
+        </div>
+      </div>
+      <div style="width:35%; text-align:right">
+        <img src="https://images.unsplash.com/photo-1523413651479-597eb2da0ad6?auto=format&fit=crop&w=600&q=60" alt="plants" style="width:100%; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.15)">
+      </div>
+    </div>
+    <div style="margin-top:18px" class="muted">GreenShop is a demo store for the class assignment.</div>
+  `;
+}
+
+function renderProducts(){
+  // categories set
+  const categories = [...new Set(PRODUCTS.map(p=>p.category))];
+  // build category buttons
+  const catHtml = categories.map(c=>`<div class="cat">${c}</div>`).join('');
+  // product cards grouped
+  const productCards = PRODUCTS.map(p=>{
+    // check if in cart to disable add button
+    const cart = loadCart();
+    const disabled = cart[p.id] ? 'disabled' : '';
+    return `
+      <div class="card">
+        <img class="thumb" src="${p.img}" alt="${escapeHtml(p.name)}" />
+        <div style="margin-top:8px" class="product-row">
+          <div class="product-info">
+            <div style="font-weight:700">${escapeHtml(p.name)}</div>
+            <div class="muted">Category: ${p.category}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="price">$${p.price.toFixed(2)}</div>
+            <div style="margin-top:8px">
+              <button class="btn" data-add="${p.id}" ${disabled} onclick="addToCart('${p.id}'); this.disabled=true;">Add to Cart</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  return `
+    <h2>Products</h2>
+    <div class="categories">${catHtml}</div>
+    <div class="grid">${productCards}</div>
+  `;
+}
+
+function renderCart(){
+  const cart = loadCart();
+  const items = Object.values(cart);
+  if(items.length===0){
+    return `<h2>Your Cart</h2><div class="card" style="padding:20px">Your cart is empty. <button class="btn" onclick="navigate('#/products')">Continue Shopping</button></div>`;
+  }
+  const rows = items.map(it=>`
+    <tr>
+      <td style="width:120px"><img src="${it.img}" alt="${escapeHtml(it.name)}" style="height:70px;border-radius:6px;object-fit:cover"></td>
+      <td><strong>${escapeHtml(it.name)}</strong></td>
+      <td>$${it.price.toFixed(2)}</td>
+      <td>
+        <div class="qty-controls">
+          <button class="small-btn decrease" onclick="decreaseQty('${it.id}')">-</button>
+          <div>${it.qty}</div>
+          <button class="small-btn increase" onclick="increaseQty('${it.id}')">+</button>
+        </div>
+      </td>
+      <td>$${(it.price * it.qty).toFixed(2)}</td>
+      <td><button class="small-btn delete" onclick="deleteItem('${it.id}')">Delete</button></td>
+    </tr>
+  `).join('');
+  const totalQty = items.reduce((s,i)=>s+i.qty,0);
+  const totalCost = items.reduce((s,i)=>s + i.qty*i.price,0);
+  return `
+    <h2>Your Cart</h2>
+    <table>
+      <thead><tr><th></th><th>Product</th><th>Unit Price</th><th>Quantity</th><th>Subtotal</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="footer-actions">
+      <div>
+        <div class="muted">Total items: <strong>${totalQty}</strong></div>
+        <div class="muted">Total cost: <strong>$${totalCost.toFixed(2)}</strong></div>
+      </div>
+      <div style="display:flex; gap:8px">
+        <button class="btn" onclick="alert('Coming Soon')">Checkout</button>
+        <button class="btn" onclick="navigate('#/products')">Continue Shopping</button>
+      </div>
+    </div>
+  `;
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function render(){
+  const app = document.getElementById('app');
+  const hash = location.hash || '#/';
+  if(hash === '#/' ) {
+    app.innerHTML = renderHome();
+  } else if(hash.startsWith('#/products')) {
+    app.innerHTML = renderProducts();
+  } else if(hash.startsWith('#/cart')) {
+    app.innerHTML = renderCart();
+  } else {
+    app.innerHTML = '<div>Page not found</div>';
+  }
+  // ensure add buttons disabled for items already in cart
+  const cart = loadCart();
+  Object.keys(cart).forEach(id=>{
+    const btns = document.querySelectorAll(`button[data-add="${id}"]`);
+    btns.forEach(b=>b.disabled = true);
+  });
+  updateCartUI();
+}
+
+/* Listen to hash changes to navigate pages */
+window.addEventListener('hashchange', render);
+window.addEventListener('storage', render); // in case localStorage changed in another tab
+// initial render
+render();
+</script>
+</body>
+</html>
